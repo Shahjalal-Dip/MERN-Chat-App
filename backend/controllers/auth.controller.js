@@ -1,102 +1,81 @@
-import User from '../models/user.model.js';
-import bcrypt from 'bcryptjs';
-import generateTokenAndSetCookie from '../utils/generateToken.js';
+import bcrypt from "bcryptjs";
+import User from "../models/user.model.js";
+import generateTokenAndSetCookie, { clearTokenCookie } from "../utils/generateToken.js";
+import { asyncHandler } from "../utils/asyncHandler.js";
+import { AppError } from "../utils/AppError.js";
+import { loginSchema, signupSchema } from "../validators/auth.validator.js";
 
-export const signup = async (req, res) => {
-  try {
-    const { fullName, username,  password, confirmPassword, gender } = req.body;
+// Precomputed valid bcrypt hash used to mitigate username-enumeration timing differences
+const DUMMY_PASSWORD_HASH = "$2b$10$CwTycUXWue0Thq9StjUM0uJ8hN6M/x8n9e1T5xY0O7p1F2jK3l4mS";
 
-    if(password !== confirmPassword){
-      return res.status(400).json({error:"Passwords don't match"});
-    }
-    
-    const user = await User.findOne({username});
+const toPublicUser = (user) => ({
+	_id: user._id,
+	fullName: user.fullName,
+	username: user.username,
+	gender: user.gender,
+	profilePicture: user.profilePicture,
+	lastSeenAt: user.lastSeenAt,
+	createdAt: user.createdAt,
+});
 
-    if(user){
-       return res.status(400).json({error:"Username already exists"});
-    }
-
-    // HASH PASSWORD HERE
-		const salt = await bcrypt.genSalt(10);
-		const hashedPassword = await bcrypt.hash(password, salt);
-
-    // https://avatar-placeholder.iran.liara.run/
-
-		const boyProfilePic = `https://avatar.iran.liara.run/public/boy?username=${username}`;
-		const girlProfilePic = `https://avatar.iran.liara.run/public/girl?username=${username}`;
-    
-     // Check if the profile picture URL is accessible
-    //  const profilePicUrl = gender === "male" ? boyProfilePic : girlProfilePic;
-    //  try {
-    //    const response = await fetch(profilePicUrl);
-    //    if (!response.ok) {
-    //      throw new Error("Invalid profile picture URL");
-    //    }
-    //  } catch (error) {
-    //    return res.status(400).json({ error: "Invalid profile picture URL" });
-    //  }
-
-    //  console.log("Profile Pic URL:", profilePicUrl); // Debugging statement
-
-  const newUser = new User({
-      fullName,
-      username,
-      password: hashedPassword,
-      gender,
-      profilePicture: gender === "male" ? boyProfilePic : girlProfilePic,
-    });
-
-    // console.log("New User Object:", newUser); // Debugging statement
-if(newUser){
-  //Generate JWT token here
-    generateTokenAndSetCookie(newUser._id, res);
-    await newUser.save();
-
-    res.status(201).json({
-      _id: newUser._id,
-      fullName: newUser.fullName,
-      username: newUser.username,
-      profilePicture: newUser.profilePicture,
-    });
-  }else{
-    return res.status(400).json({error:"Invalid User Data"});
-  }
-  } catch (error) {
-    console.log("Error in signup controller: ", error.message);
-    res.status(500).json({error:"Internal Server Error"});
-  }
-};
-
-export const login = async (req, res) => {
-	try {
-		const { username, password } = req.body;
-		const user = await User.findOne({ username });
-		const isPasswordCorrect = await bcrypt.compare(password, user?.password || "");
-
-		if (!user || !isPasswordCorrect) {
-			return res.status(400).json({ error: "Invalid username or password" });
-		}
-
-		generateTokenAndSetCookie(user._id, res);
-
-		res.status(200).json({
-			_id: user._id,
-			fullName: user.fullName,
-			username: user.username,
-			profilePicture: user.profilePicture,
-		});
-	} catch (error) {
-		console.log("Error in login controller", error.message);
-		res.status(500).json({ error: "Internal Server Error" });
+const buildAvatarUrl = (gender, username) => {
+	const encoded = encodeURIComponent(username);
+	if (gender === "male") {
+		return `https://avatar.iran.liara.run/public/boy?username=${encoded}`;
 	}
+	if (gender === "female") {
+		return `https://avatar.iran.liara.run/public/girl?username=${encoded}`;
+	}
+	return `https://avatar.iran.liara.run/public?username=${encoded}`;
 };
 
-export const logout = (req, res) => {
-	try {
-		res.cookie("jwt", "", { maxAge: 0 });
-		res.status(200).json({ message: "Logged out successfully" });
-	} catch (error) {
-		console.log("Error in logout controller", error.message);
-		res.status(500).json({ error: "Internal Server Error" });
+export const signup = asyncHandler(async (req, res) => {
+	const { fullName, username, password, gender } = signupSchema.parse(req.body);
+
+	const existingUser = await User.findOne({ username }).lean();
+	if (existingUser) {
+		throw new AppError("Username already exists", 409);
 	}
-};
+
+	const salt = await bcrypt.genSalt(10);
+	const hashedPassword = await bcrypt.hash(password, salt);
+
+	const newUser = await User.create({
+		fullName,
+		username,
+		password: hashedPassword,
+		gender,
+		profilePicture: buildAvatarUrl(gender, username),
+		lastSeenAt: new Date(),
+	});
+
+	generateTokenAndSetCookie(newUser._id, res);
+	res.status(201).json(toPublicUser(newUser));
+});
+
+export const login = asyncHandler(async (req, res) => {
+	const { username, password } = loginSchema.parse(req.body);
+
+	const user = await User.findOne({ username }).select("+password");
+	const passwordToCheck = user?.password || DUMMY_PASSWORD_HASH;
+	const isPasswordCorrect = await bcrypt.compare(password, passwordToCheck);
+
+	if (!user || !isPasswordCorrect) {
+		throw new AppError("Invalid username or password", 400);
+	}
+
+	user.lastSeenAt = new Date();
+	await user.save();
+
+	generateTokenAndSetCookie(user._id, res);
+	res.status(200).json(toPublicUser(user));
+});
+
+export const logout = asyncHandler(async (_req, res) => {
+	clearTokenCookie(res);
+	res.status(200).json({ message: "Logged out successfully" });
+});
+
+export const getMe = asyncHandler(async (req, res) => {
+	res.status(200).json(toPublicUser(req.user));
+});

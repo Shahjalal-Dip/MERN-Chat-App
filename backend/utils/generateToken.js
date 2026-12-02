@@ -1,15 +1,31 @@
 import jwt from "jsonwebtoken";
+import { env } from "../config/env.js";
 
-const generateTokenAndSetCookie = (userId, res) => {
-	const token = jwt.sign({ userId }, process.env.JWT_SECRET, {
+const COOKIE_MAX_AGE_MS = 15 * 24 * 60 * 60 * 1000;
+
+export const getCookieOptions = () => ({
+	maxAge: COOKIE_MAX_AGE_MS,
+	httpOnly: true,
+	sameSite: "lax",
+	secure: env.isProd,
+	path: "/",
+});
+
+export const generateTokenAndSetCookie = (userId, res) => {
+	const token = jwt.sign({ userId: userId.toString() }, env.JWT_SECRET, {
 		expiresIn: "15d",
 	});
 
-	res.cookie("jwt", token, {
-		maxAge: 15 * 24 * 60 * 60 * 1000, // MS
-		httpOnly: true, // prevent XSS attacks cross-site scripting attacks
-		sameSite: "strict", // CSRF attacks cross-site request forgery attacks
-		secure: process.env.NODE_ENV !== "development",
+	res.cookie("jwt", token, getCookieOptions());
+	return token;
+};
+
+export const clearTokenCookie = (res) => {
+	res.clearCookie("jwt", {
+		httpOnly: true,
+		sameSite: "lax",
+		secure: env.isProd,
+		path: "/",
 	});
 };
 
