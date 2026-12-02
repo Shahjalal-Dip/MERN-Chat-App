@@ -48,6 +48,7 @@
     "globals": "^15.14.0",
     "mongodb-memory-server": "^10.1.4",
     "nodemon": "^3.1.9",
+    "socket.io-client": "^4.8.4",
     "supertest": "^7.0.0",
     "vitest": "^3.0.8"
   }

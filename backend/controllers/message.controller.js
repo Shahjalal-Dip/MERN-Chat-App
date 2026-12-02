@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import Conversation from "../models/conversation.model.js";
 import Message from "../models/message.model.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
@@ -115,13 +116,11 @@ export const getMessages = asyncHandler(async (req, res) => {
 	const filter = { conversationId };
 	if (before) {
 		const beforeId = objectIdSchema.parse(before);
-		filter._id = { $lt: beforeId };
+		filter._id = mongoose.trusted({ $lt: beforeId });
 	}
 
 	const docs = await populateMessage(
-		Message.find(filter)
-			.sort({ _id: -1 })
-			.limit(limit + 1)
+		Message.find(filter).sort({ _id: -1 }).limit(limit + 1)
 	).lean();
 
 	const hasMore = docs.length > limit;
@@ -159,14 +158,14 @@ export const searchMessages = asyncHandler(async (req, res) => {
 		conversationFilter = convId;
 	} else {
 		const userConvs = await Conversation.find({ participants: userId }).select("_id").lean();
-		conversationFilter = { $in: userConvs.map((c) => c._id) };
+		conversationFilter = mongoose.trusted({ $in: userConvs.map((c) => c._id) });
 	}
 
 	const results = await populateMessage(
 		Message.find({
 			conversationId: conversationFilter,
 			deletedAt: null,
-			message: { $regex: escapeRegex(q), $options: "i" },
+			message: mongoose.trusted({ $regex: escapeRegex(q), $options: "i" }),
 		})
 			.sort({ createdAt: -1 })
 			.limit(limit)

@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import Conversation, { buildParticipantsKey } from "../models/conversation.model.js";
 import Message from "../models/message.model.js";
 import User from "../models/user.model.js";
@@ -113,7 +114,9 @@ export const createGroupConversation = asyncHandler(async (req, res) => {
 		throw new AppError("A group chat requires at least 2 members", 400);
 	}
 
-	const validUsersCount = await User.countDocuments({ _id: { $in: uniqueParticipantIds } });
+	const validUsersCount = await User.countDocuments({
+		_id: mongoose.trusted({ $in: uniqueParticipantIds }),
+	});
 	if (validUsersCount !== uniqueParticipantIds.length) {
 		throw new AppError("One or more selected participants do not exist", 400);
 	}
@@ -158,7 +161,9 @@ export const updateGroupConversation = asyncHandler(async (req, res) => {
 	}
 
 	if (addParticipantIds?.length) {
-		const validCount = await User.countDocuments({ _id: { $in: addParticipantIds } });
+		const validCount = await User.countDocuments({
+			_id: mongoose.trusted({ $in: addParticipantIds }),
+		});
 		if (validCount !== new Set(addParticipantIds).size) {
 			throw new AppError("One or more users to add do not exist", 400);
 		}
@@ -267,8 +272,8 @@ export const markConversationAsRead = asyncHandler(async (req, res) => {
 	const readAt = new Date();
 	const unreadMessages = await Message.find({
 		conversationId,
-		senderId: { $ne: userId },
-		"readBy.userId": { $ne: userId },
+		senderId: mongoose.trusted({ $ne: userId }),
+		"readBy.userId": mongoose.trusted({ $ne: userId }),
 	})
 		.select("_id")
 		.lean();
@@ -277,7 +282,7 @@ export const markConversationAsRead = asyncHandler(async (req, res) => {
 
 	if (messageIds.length > 0) {
 		await Message.updateMany(
-			{ _id: { $in: messageIds } },
+			{ _id: mongoose.trusted({ $in: messageIds }) },
 			{ $push: { readBy: { userId, readAt } } }
 		);
 	}

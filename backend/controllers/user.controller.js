@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import User from "../models/user.model.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { isUserOnline } from "../socket/socket.js";
@@ -9,7 +10,7 @@ export const getUsersForSidebar = asyncHandler(async (req, res) => {
 	const rawLimit = Number.parseInt(req.query.limit, 10);
 	const limit = Number.isFinite(rawLimit) ? Math.min(Math.max(rawLimit, 1), 100) : 50;
 
-	const filter = { _id: { $ne: loggedInUserId } };
+	const filter = { _id: mongoose.trusted({ $ne: loggedInUserId }) };
 	if (search) {
 		const pattern = new RegExp(escapeRegex(search), "i");
 		filter.$or = [{ fullName: pattern }, { username: pattern }];
