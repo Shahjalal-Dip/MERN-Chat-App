@@ -23,10 +23,9 @@ export const emitToUser = (userId, event, payload) => {
 };
 
 export const emitToUsers = (userIds, event, payload) => {
-	if (!ioInstance || !Array.isArray(userIds)) return;
-	for (const id of userIds) {
-		emitToUser(id, event, payload);
-	}
+	if (!ioInstance || !Array.isArray(userIds) || userIds.length === 0) return;
+	const rooms = [...new Set(userIds.map((id) => `user:${id.toString()}`))];
+	ioInstance.to(rooms).emit(event, payload);
 };
 
 export const emitToConversation = (conversationId, event, payload) => {

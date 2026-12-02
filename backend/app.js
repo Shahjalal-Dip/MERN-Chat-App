@@ -11,6 +11,7 @@ import { env } from "./config/env.js";
 import logger from "./config/logger.js";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler.js";
 import authRoutes from "./routes/auth.routes.js";
+import conversationRoutes from "./routes/conversation.routes.js";
 import messageRoutes from "./routes/message.routes.js";
 import userRoutes from "./routes/user.routes.js";
 
@@ -95,6 +96,7 @@ export const createApp = () => {
 
 	app.use("/api", apiLimiter);
 	app.use("/api/auth", authLimiter, authRoutes);
+	app.use("/api/conversations", conversationRoutes);
 	app.use("/api/messages", messageRoutes);
 	app.use("/api/users", userRoutes);
 
