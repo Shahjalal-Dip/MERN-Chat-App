@@ -5,13 +5,21 @@ const LogoutButton = () => {
 	const { loading, logout } = useLogout();
 
 	return (
-		<div className='mt-auto'>
-			{!loading ? (
-				<BiLogOut className='w-6 h-6 text-white cursor-pointer' onClick={logout} />
+		<button
+			type='button'
+			onClick={logout}
+			disabled={loading}
+			aria-label='Log out'
+			title='Log out'
+			className='btn btn-ghost btn-sm btn-circle text-slate-300 hover:text-rose-400 hover:bg-slate-800'
+		>
+			{loading ? (
+				<span className='loading loading-spinner loading-xs' />
 			) : (
-				<span className='loading loading-spinner'></span>
+				<BiLogOut className='w-5 h-5' aria-hidden='true' />
 			)}
-		</div>
+		</button>
 	);
 };
+
 export default LogoutButton;

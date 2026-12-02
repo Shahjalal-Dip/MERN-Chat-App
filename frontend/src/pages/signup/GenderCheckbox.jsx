@@ -1,50 +1,33 @@
+const GENDER_OPTIONS = [
+	{ value: "male", label: "Male" },
+	{ value: "female", label: "Female" },
+	{ value: "other", label: "Other" },
+];
+
 const GenderCheckbox = ({ onCheckboxChange, selectedGender }) => {
 	return (
-		<div className='flex'>
-			<div className='form-control'>
-				<label className={`label gap-2 cursor-pointer ${selectedGender === "male" ? "selected" : ""} `}>
-					<span className='label-text'>Male</span>
-					<input
-						type='checkbox'
-						className='checkbox border-slate-900'
-						checked={selectedGender === "male"}
-						onChange={() => onCheckboxChange("male")}
-					/>
-				</label>
+		<fieldset className='pt-1'>
+			<legend className='text-sm font-medium text-slate-200 mb-1'>Gender</legend>
+			<div className='flex gap-4'>
+				{GENDER_OPTIONS.map((option) => (
+					<label
+						key={option.value}
+						className='flex items-center gap-2 cursor-pointer text-sm text-slate-200'
+					>
+						<input
+							type='radio'
+							name='gender'
+							value={option.value}
+							className='radio radio-info radio-sm'
+							checked={selectedGender === option.value}
+							onChange={() => onCheckboxChange(option.value)}
+						/>
+						<span>{option.label}</span>
+					</label>
+				))}
 			</div>
-			<div className='form-control'>
-				<label className={`label gap-2 cursor-pointer  ${selectedGender === "female" ? "selected" : ""}`}>
-					<span className='label-text'>Female</span>
-					<input
-						type='checkbox'
-						className='checkbox border-slate-900'
-						checked={selectedGender === "female"}
-						onChange={() => onCheckboxChange("female")}
-					/>
-				</label>
-			</div>
-		</div>
+		</fieldset>
 	);
 };
-export default GenderCheckbox;
 
-// STARTER CODE FOR THIS FILE
-// const GenderCheckbox = () => {
-// 	return (
-// 		<div className='flex'>
-// 			<div className='form-control'>
-// 				<label className={`label gap-2 cursor-pointer`}>
-// 					<span className='label-text'>Male</span>
-// 					<input type='checkbox' className='checkbox border-slate-900' />
-// 				</label>
-// 			</div>
-// 			<div className='form-control'>
-// 				<label className={`label gap-2 cursor-pointer`}>
-// 					<span className='label-text'>Female</span>
-// 					<input type='checkbox' className='checkbox border-slate-900' />
-// 				</label>
-// 			</div>
-// 		</div>
-// 	);
-// };
-// export default GenderCheckbox;
+export default GenderCheckbox;
