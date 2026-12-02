@@ -1,37 +1,41 @@
-import express from "express";
-import dotenv from "dotenv";
-import path from "path";
-import cookieParser from "cookie-parser";
+import http from "http";
+import { env } from "./config/env.js";
+import logger from "./config/logger.js";
+import { connectToMongoDB, disconnectFromMongoDB } from "./db/connectToMongoDB.js";
+import { createApp } from "./app.js";
+import { initSocket, closeSocket } from "./socket/socket.js";
 
-import authRoutes from "./routes/auth.routes.js";
-import messageRoutes from "./routes/message.routes.js";
-import userRoutes from "./routes/user.routes.js";
-import connectToMongoDB from "./db/connectToMongoDB.js";
-import {app, server } from "./socket/socket.js";
+const startServer = async () => {
+	try {
+		await connectToMongoDB();
 
+		const app = createApp();
+		const server = http.createServer(app);
+		initSocket(server);
 
-const PORT = process.env.PORT || 5000;
+		server.listen(env.PORT, () => {
+			logger.info({ port: env.PORT, origins: env.clientOrigins }, "Server is running");
+		});
 
-const __dirname = path.resolve();
+		const shutdown = async (signal) => {
+			logger.info({ signal }, "Shutting down gracefully...");
+			try {
+				await closeSocket();
+				await new Promise((resolve) => server.close(resolve));
+				await disconnectFromMongoDB();
+				process.exit(0);
+			} catch (err) {
+				logger.error({ err }, "Error during graceful shutdown");
+				process.exit(1);
+			}
+		};
 
-dotenv.config();
+		process.on("SIGINT", () => shutdown("SIGINT"));
+		process.on("SIGTERM", () => shutdown("SIGTERM"));
+	} catch (error) {
+		logger.fatal({ error }, "Failed to start server");
+		process.exit(1);
+	}
+};
 
-app.use(express.json()); //to parse the incoming requests with JSON payloads (from request.body)
-app.use(cookieParser());//to parse the incoming requests with cookies
-
-app.use("/api/auth", authRoutes);
-app.use("/api/messages", messageRoutes);
-app.use("/api/users", userRoutes);
-
-app.use(express.static(path.join(__dirname, "/frontend/dist")));
-
-app.get("*", (req, res) => {
-  res.sendFile(path.join(__dirname, "/frontend/dist/index.html"));
-});
-
-
-server.listen(PORT, () => {
-  connectToMongoDB();
-  console.log(`Server is running on ${PORT}`);
-});
-
+startServer();

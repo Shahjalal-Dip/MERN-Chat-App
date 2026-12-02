@@ -1,11 +1,20 @@
 import mongoose from "mongoose";
+import { env } from "../config/env.js";
+import logger from "../config/logger.js";
 
-const connectToMongoDB = async () => {
-	try {
-		await mongoose.connect(process.env.MONGO_DB_URI);
-		console.log("Connected to MongoDB");
-	} catch (error) {
-		console.log("Error connecting to MongoDB", error.message);
+export const connectToMongoDB = async (uri = env.MONGO_DB_URI) => {
+	if (!uri) {
+		throw new Error("MongoDB connection URI is missing");
+	}
+	mongoose.set("sanitizeFilter", true);
+	await mongoose.connect(uri);
+	logger.info("Connected to MongoDB");
+};
+
+export const disconnectFromMongoDB = async () => {
+	if (mongoose.connection.readyState !== 0) {
+		await mongoose.disconnect();
+		logger.info("Disconnected from MongoDB");
 	}
 };
 
