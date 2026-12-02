@@ -13,6 +13,15 @@ dist-ssr
 *.local
 
 .env
+.env.*
+!.env.example
+
+# Uploaded user files
+backend/uploads/*
+!backend/uploads/.gitkeep
+
+# Coverage
+coverage
 
 # Editor directories and files
 .vscode/*
