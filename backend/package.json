@@ -13,7 +13,8 @@
     "start": "node server.js",
     "lint": "eslint .",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "build": "npm install"
   },
   "keywords": [
     "mern",
