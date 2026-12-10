@@ -1,3 +1,4 @@
+import fs from "fs";
 import path from "path";
 import express from "express";
 import cookieParser from "cookie-parser";
@@ -7,7 +8,7 @@ import rateLimit from "express-rate-limit";
 import pinoHttp from "pino-http";
 import mongoose from "mongoose";
 
-import { env } from "./config/env.js";
+import { corsOriginHandler, env } from "./config/env.js";
 import logger from "./config/logger.js";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler.js";
 import authRoutes from "./routes/auth.routes.js";
@@ -33,7 +34,12 @@ export const createApp = () => {
 							defaultSrc: ["'self'"],
 							imgSrc: ["'self'", "data:", "blob:", "https:"],
 							mediaSrc: ["'self'", "data:", "blob:"],
-							connectSrc: ["'self'", "ws:", "wss:", ...env.clientOrigins],
+							connectSrc: [
+								"'self'",
+								"ws:",
+								"wss:",
+								...env.clientOrigins.filter((o) => !o.includes("*")),
+							],
 						},
 					}
 				: false,
@@ -42,12 +48,7 @@ export const createApp = () => {
 
 	app.use(
 		cors({
-			origin: (origin, callback) => {
-				if (!origin || env.clientOrigins.includes(origin)) {
-					return callback(null, true);
-				}
-				return callback(new Error("CORS policy: origin not allowed"));
-			},
+			origin: corsOriginHandler,
 			credentials: true,
 		})
 	);
@@ -102,14 +103,24 @@ export const createApp = () => {
 
 	app.use("/uploads", express.static(path.join(__dirname, "backend", "uploads")));
 
-	if (env.isProd) {
-		const distPath = path.join(__dirname, "frontend", "dist");
+	const distPath = path.join(__dirname, "frontend", "dist");
+	const distIndexPath = path.join(distPath, "index.html");
+
+	if (env.serveFrontend && fs.existsSync(distIndexPath)) {
 		app.use(express.static(distPath));
 		app.get("*", (req, res, next) => {
 			if (req.path.startsWith("/api") || req.path.startsWith("/uploads")) {
 				return next();
 			}
-			return res.sendFile(path.join(distPath, "index.html"));
+			return res.sendFile(distIndexPath);
+		});
+	} else {
+		app.get("/", (_req, res) => {
+			res.status(200).json({
+				service: "mern-chat-app-api",
+				status: "ok",
+				health: "/api/health",
+			});
 		});
 	}
 

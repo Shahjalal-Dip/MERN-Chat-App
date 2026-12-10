@@ -3,7 +3,7 @@ import cookie from "cookie";
 import jwt from "jsonwebtoken";
 import mongoose from "mongoose";
 
-import { env } from "../config/env.js";
+import { corsOriginHandler, env } from "../config/env.js";
 import logger from "../config/logger.js";
 import User from "../models/user.model.js";
 import Conversation from "../models/conversation.model.js";
@@ -38,7 +38,7 @@ export const initSocket = (httpServer) => {
 
 	const io = new Server(httpServer, {
 		cors: {
-			origin: env.clientOrigins,
+			origin: corsOriginHandler,
 			methods: ["GET", "POST"],
 			credentials: true,
 		},

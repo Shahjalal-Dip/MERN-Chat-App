@@ -3,6 +3,7 @@ import { BsCheck, BsCheckAll, BsFileEarmarkArrowDown, BsPencil, BsTrash } from "
 import { MdAddReaction } from "react-icons/md";
 import { useAuthContext } from "../../hooks/useAuthContext";
 import useMessageActions from "../../hooks/useMessageActions";
+import { resolveAssetUrl } from "../../lib/api";
 import { extractTime, formatFileSize } from "../../utils/extractTime";
 import Avatar from "../common/Avatar";
 
@@ -125,17 +126,18 @@ const Message = ({ message, isGroup, isHighlighted, onRetry }) => {
 							<>
 								{message.attachments?.length > 0 && (
 									<div className='space-y-2 mb-1.5'>
-										{message.attachments.map((att, idx) =>
-											att.kind === "image" ? (
+										{message.attachments.map((att, idx) => {
+											const assetUrl = resolveAssetUrl(att.url);
+											return att.kind === "image" ? (
 												<a
 													key={`${att.url}-${idx}`}
-													href={att.url}
+													href={assetUrl}
 													target='_blank'
 													rel='noreferrer'
 													className='block overflow-hidden rounded-lg border border-white/15'
 												>
 													<img
-														src={att.url}
+														src={assetUrl}
 														alt={att.originalName || "Attached image"}
 														className='max-h-64 w-auto object-cover'
 													/>
@@ -143,7 +145,7 @@ const Message = ({ message, isGroup, isHighlighted, onRetry }) => {
 											) : (
 												<a
 													key={`${att.url}-${idx}`}
-													href={att.url}
+													href={assetUrl}
 													download={att.originalName}
 													target='_blank'
 													rel='noreferrer'
@@ -159,8 +161,8 @@ const Message = ({ message, isGroup, isHighlighted, onRetry }) => {
 														</p>
 													</div>
 												</a>
-											)
-										)}
+											);
+										})}
 									</div>
 								)}
 

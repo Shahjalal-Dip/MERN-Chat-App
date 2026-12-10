@@ -6,8 +6,8 @@ const COOKIE_MAX_AGE_MS = 15 * 24 * 60 * 60 * 1000;
 export const getCookieOptions = () => ({
 	maxAge: COOKIE_MAX_AGE_MS,
 	httpOnly: true,
-	sameSite: "lax",
-	secure: env.isProd,
+	sameSite: env.cookieSameSite,
+	secure: env.isProd || env.cookieSameSite === "none",
 	path: "/",
 });
 
@@ -23,8 +23,8 @@ export const generateTokenAndSetCookie = (userId, res) => {
 export const clearTokenCookie = (res) => {
 	res.clearCookie("jwt", {
 		httpOnly: true,
-		sameSite: "lax",
-		secure: env.isProd,
+		sameSite: env.cookieSameSite,
+		secure: env.isProd || env.cookieSameSite === "none",
 		path: "/",
 	});
 };

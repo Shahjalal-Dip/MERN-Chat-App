@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import io from "socket.io-client";
 import { SocketContext } from "./socketContextObject";
 import { useAuthContext } from "../hooks/useAuthContext";
+import { API_BASE_URL } from "../lib/api";
 
 export const SocketContextProvider = ({ children }) => {
 	const [socket, setSocket] = useState(null);
@@ -21,7 +22,7 @@ export const SocketContextProvider = ({ children }) => {
 		}
 
 		setConnectionStatus("connecting");
-		const socketUrl = import.meta.env.VITE_SERVER_URL || window.location.origin;
+		const socketUrl = API_BASE_URL || window.location.origin;
 		const clientSocket = io(socketUrl, {
 			withCredentials: true,
 			reconnection: true,
