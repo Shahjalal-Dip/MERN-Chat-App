@@ -1,27 +1,25 @@
 {
-  "name": "mern-chat-app",
+  "name": "mern-chat-app-backend",
   "version": "2.0.0",
-  "description": "Production-ready MERN real-time chat application with Socket.IO, group chats, attachments, and reactions.",
-  "main": "backend/server.js",
+  "description": "Backend API and Socket.IO server for MERN Chat App.",
+  "main": "server.js",
   "type": "module",
   "engines": {
     "node": ">=20.0.0"
   },
   "scripts": {
-    "dev": "nodemon backend/server.js",
-    "server": "nodemon backend/server.js",
-    "start": "node backend/server.js",
-    "lint": "eslint backend",
+    "dev": "nodemon server.js",
+    "server": "nodemon server.js",
+    "start": "node server.js",
+    "lint": "eslint .",
     "test": "vitest run",
-    "test:watch": "vitest",
-    "build": "npm install && npm install --prefix frontend && npm run build --prefix frontend"
+    "test:watch": "vitest"
   },
   "keywords": [
     "mern",
     "chat",
     "socket.io",
-    "express",
-    "react"
+    "express"
   ],
   "author": "",
   "license": "ISC",

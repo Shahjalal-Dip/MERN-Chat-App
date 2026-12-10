@@ -1,11 +1,15 @@
+import path from "path";
+import { fileURLToPath } from "url";
 import dotenv from "dotenv";
 import { z } from "zod";
 import { AppError } from "../utils/AppError.js";
 
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 const isTest = process.env.NODE_ENV === "test";
 
 if (!isTest) {
-	dotenv.config();
+	dotenv.config({ path: path.resolve(__dirname, "..", ".env") });
 }
 
 const envSchema = z.object({

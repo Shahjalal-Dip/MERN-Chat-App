@@ -2,9 +2,9 @@ import js from "@eslint/js";
 import globals from "globals";
 
 export default [
-	{ ignores: ["node_modules", "frontend", "coverage"] },
+	{ ignores: ["node_modules", "uploads", "coverage"] },
 	{
-		files: ["backend/**/*.js", "tests/**/*.js"],
+		files: ["**/*.js"],
 		languageOptions: {
 			ecmaVersion: "latest",
 			sourceType: "module",

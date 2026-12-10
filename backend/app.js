@@ -1,5 +1,6 @@
 import fs from "fs";
 import path from "path";
+import { fileURLToPath } from "url";
 import express from "express";
 import cookieParser from "cookie-parser";
 import cors from "cors";
@@ -11,12 +12,14 @@ import mongoose from "mongoose";
 import { corsOriginHandler, env } from "./config/env.js";
 import logger from "./config/logger.js";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler.js";
+import { UPLOADS_DIR } from "./middleware/upload.js";
 import authRoutes from "./routes/auth.routes.js";
 import conversationRoutes from "./routes/conversation.routes.js";
 import messageRoutes from "./routes/message.routes.js";
 import userRoutes from "./routes/user.routes.js";
 
-const __dirname = path.resolve();
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 export const createApp = () => {
 	const app = express();
@@ -101,9 +104,9 @@ export const createApp = () => {
 	app.use("/api/messages", messageRoutes);
 	app.use("/api/users", userRoutes);
 
-	app.use("/uploads", express.static(path.join(__dirname, "backend", "uploads")));
+	app.use("/uploads", express.static(UPLOADS_DIR));
 
-	const distPath = path.join(__dirname, "frontend", "dist");
+	const distPath = path.resolve(__dirname, "..", "frontend", "dist");
 	const distIndexPath = path.join(distPath, "index.html");
 
 	if (env.serveFrontend && fs.existsSync(distIndexPath)) {

@@ -13,7 +13,7 @@ A production-hardened, real-time chat application built with **MongoDB, Express,
 ## Project Structure
 
 ```text
-backend/
+backend/          # Self-contained Express + Socket.IO server (own package.json, node_modules, .env)
   config/         # Zod env validation & Pino structured logger
   controllers/    # Auth, User, Conversation, Message handlers
   db/             # MongoDB connection & graceful disconnect
@@ -22,7 +22,7 @@ backend/
   routes/         # Express routers (/api/auth, /api/users, /api/conversations, /api/messages)
   socket/         # Authenticated Socket.IO server & room delivery
   validators/     # Zod request schemas
-frontend/
+frontend/         # Self-contained React + Vite SPA (own package.json, node_modules)
   src/
     components/   # Sidebar, MessageContainer, Modals, Avatar, ErrorBoundary
     context/      # AuthContext & SocketContext
@@ -32,45 +32,43 @@ frontend/
     utils/        # Date/time/file formatting helpers
     zustand/      # Centralized chat store
 tests/            # Backend API & Socket.IO integration tests (Vitest + Supertest + MongoMemoryServer)
-render.yaml       # Render Blueprint for backend API + WebSocket service
-vercel.json       # Vercel config for frontend SPA deployment
 ```
 
 ## Environment Variables
 
-Copy `.env.example` to `.env` in the repository root for local backend development, and see `frontend/.env.example` for Vercel frontend builds:
+Copy `backend/.env.example` to `backend/.env` for local backend development, and see `frontend/.env.example` for Vercel frontend builds:
 
-| Variable | Required | Default | Description |
-| :--- | :--- | :--- | :--- |
-| `PORT` | No | `5000` | Express & Socket.IO server port |
-| `NODE_ENV` | No | `development` | `development`, `production`, or `test` |
-| `MONGO_DB_URI` | Yes | — | MongoDB connection string |
-| `JWT_SECRET` | Yes | — | Secret key for signing JWT cookies (16+ chars, 32+ recommended) |
-| `CLIENT_URL` | No | `http://localhost:3000` | Comma-separated allowed CORS/Socket.IO origins (supports `*` wildcards for Vercel preview URLs) |
-| `COOKIE_SAME_SITE` | No | `none` in prod, `lax` in dev | Cookie `SameSite` policy (`none` required for cross-origin Vercel + Render cookies) |
-| `SERVE_FRONTEND` | No | `false` | Set `"true"` only if serving `frontend/dist` directly from Express |
-| `MAX_FILE_SIZE_MB` | No | `5` | Maximum attachment upload size in MB (max `25`) |
-| `VITE_SERVER_URL` | Vercel only | `""` (Vite proxy) | Deployed Render backend URL (e.g. `https://mern-chat-app-api.onrender.com`) |
+| Variable | Location | Required | Default | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| `PORT` | `backend/.env` | No | `5000` | Express & Socket.IO server port |
+| `NODE_ENV` | `backend/.env` | No | `development` | `development`, `production`, or `test` |
+| `MONGO_DB_URI` | `backend/.env` | Yes | — | MongoDB connection string |
+| `JWT_SECRET` | `backend/.env` | Yes | — | Secret key for signing JWT cookies (16+ chars, 32+ recommended) |
+| `CLIENT_URL` | `backend/.env` | No | `http://localhost:3000` | Comma-separated allowed CORS/Socket.IO origins (supports `*` wildcards for Vercel previews) |
+| `COOKIE_SAME_SITE` | `backend/.env` | No | `none` in prod, `lax` in dev | Cookie `SameSite` policy (`none` required for cross-origin Vercel + Render cookies) |
+| `SERVE_FRONTEND` | `backend/.env` | No | `false` | Set `"true"` only if serving `frontend/dist` directly from Express |
+| `MAX_FILE_SIZE_MB` | `backend/.env` | No | `5` | Maximum attachment upload size in MB (max `25`) |
+| `VITE_SERVER_URL` | Vercel / `frontend/.env` | Vercel only | `""` (Vite proxy) | Deployed Render backend URL (e.g. `https://mern-chat-app-api.onrender.com`) |
 
 ## Local Development
 
-1. Install dependencies:
+1. Install dependencies in `backend` and `frontend`:
    ```bash
-   npm install
+   npm install --prefix backend
    npm install --prefix frontend
    ```
-2. Configure `.env` from `.env.example`.
+2. Configure `backend/.env` from `backend/.env.example`.
 3. Start the backend server (`http://localhost:5000`) and Vite frontend (`http://localhost:3000`, proxying `/api`, `/uploads`, and `/socket.io`):
    ```bash
-   npm run dev
+   npm run dev --prefix backend
    npm run dev --prefix frontend
    ```
 
 ## Deploying Frontend on Vercel & Backend on Render
 
 ### 1. Deploy Backend on Render
-You can use the included [`render.yaml`](./render.yaml) Blueprint or create a **Web Service** manually:
-- **Root Directory**: `.` (repo root)
+Create a **Web Service** pointing to this repository:
+- **Root Directory**: `backend`
 - **Build Command**: `npm install`
 - **Start Command**: `npm start`
 - **Health Check Path**: `/api/health`
@@ -80,25 +78,25 @@ You can use the included [`render.yaml`](./render.yaml) Blueprint or create a **
   - `JWT_SECRET=<strong-random-32+-char-secret>`
   - `COOKIE_SAME_SITE=none`
   - `SERVE_FRONTEND=false`
-  - `CLIENT_URL=https://your-app.vercel.app` (update after Vercel deploys; supports comma-separated origins and wildcards like `https://your-app-*.vercel.app`)
-
-> **Note on file uploads on Render:** Render's free filesystem is ephemeral across restarts/redeploys. For persistent production file storage, swap `multer` disk storage in `backend/middleware/upload.js` for S3 / Cloudinary / R2, or attach a Render Persistent Disk mounted at `backend/uploads`.
+  - `CLIENT_URL=https://your-app.vercel.app` (supports comma-separated origins and wildcards like `https://your-app-*.vercel.app`)
 
 ### 2. Deploy Frontend on Vercel
-Import the repository on Vercel (works with either Root Directory `.` via [`vercel.json`](./vercel.json) or Root Directory `frontend` via [`frontend/vercel.json`](./frontend/vercel.json)):
+Create a Vercel project with **Root Directory** set to `frontend` (or run `vercel --prod` inside `frontend/`):
+- **Framework Preset**: Vite
+- **Build Command**: `npm run build`
+- **Output Directory**: `dist`
 - **Environment Variables**:
   - `VITE_SERVER_URL=https://your-render-service.onrender.com` (no trailing slash)
-- After Vercel provides your `.vercel.app` domain, copy it into Render's `CLIENT_URL` environment variable and redeploy Render if needed.
 
 ## Testing & Linting
 
 ```bash
 # Backend lint & integration tests
-npm run lint
-npm test
+npm run lint --prefix backend
+npm test --prefix backend
 
 # Frontend lint, unit/component tests & production build
-npm --prefix frontend run lint
-npm --prefix frontend test
-npm --prefix frontend run build
+npm run lint --prefix frontend
+npm test --prefix frontend
+npm run build --prefix frontend
 ```
