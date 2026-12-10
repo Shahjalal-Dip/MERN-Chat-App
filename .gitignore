@@ -23,6 +23,9 @@ backend/uploads/*
 # Coverage
 coverage
 
+# Vercel
+.vercel
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

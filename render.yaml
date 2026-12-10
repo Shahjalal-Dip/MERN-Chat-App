@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: mern-chat-app-api
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 5000
+      - key: COOKIE_SAME_SITE
+        value: none
+      - key: SERVE_FRONTEND
+        value: "false"
+      - key: MAX_FILE_SIZE_MB
+        value: 5
+      - key: MONGO_DB_URI
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CLIENT_URL
+        sync: false
