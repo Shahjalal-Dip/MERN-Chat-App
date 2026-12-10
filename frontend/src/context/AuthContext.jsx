@@ -5,7 +5,12 @@ import { apiRequest } from "../lib/api";
 const readStoredUser = () => {
 	try {
 		const raw = localStorage.getItem("chat-user");
-		return raw ? JSON.parse(raw) : null;
+		const parsed = raw ? JSON.parse(raw) : null;
+		if (parsed && typeof parsed === "object" && parsed._id) {
+			return parsed;
+		}
+		localStorage.removeItem("chat-user");
+		return null;
 	} catch {
 		localStorage.removeItem("chat-user");
 		return null;
@@ -40,7 +45,11 @@ export const AuthContextProvider = ({ children }) => {
 			try {
 				const user = await apiRequest("/api/auth/me");
 				if (!cancelled) {
-					setSessionUser(user);
+					if (user && typeof user === "object" && user._id) {
+						setSessionUser(user);
+					} else {
+						clearSession();
+					}
 				}
 			} catch {
 				if (!cancelled) {

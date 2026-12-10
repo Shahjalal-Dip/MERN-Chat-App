@@ -1,7 +1,11 @@
-import { describe, expect, it } from "vitest";
-import { resolveApiUrl, resolveAssetUrl } from "./api";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { apiRequest, resolveApiUrl, resolveAssetUrl } from "./api";
 
 describe("API and Asset URL resolution", () => {
+	afterEach(() => {
+		vi.unstubAllGlobals();
+	});
+
 	it("keeps relative paths when baseUrl is empty (local Vite proxy)", () => {
 		expect(resolveApiUrl("/api/auth/me", "")).toBe("/api/auth/me");
 		expect(resolveAssetUrl("/uploads/pic.png", "")).toBe("/uploads/pic.png");
@@ -26,5 +30,19 @@ describe("API and Asset URL resolution", () => {
 		expect(resolveAssetUrl("data:image/png;base64,abc", "https://chat-api.onrender.com")).toBe(
 			"data:image/png;base64,abc"
 		);
+	});
+
+	it("rejects 200 OK HTML responses (e.g. SPA fallback when VITE_SERVER_URL is missing)", async () => {
+		vi.stubGlobal(
+			"fetch",
+			vi.fn().mockResolvedValue(
+				new Response("<!doctype html><html></html>", {
+					status: 200,
+					headers: { "content-type": "text/html" },
+				})
+			)
+		);
+
+		await expect(apiRequest("/api/auth/me")).rejects.toThrow(/non-JSON response/i);
 	});
 });

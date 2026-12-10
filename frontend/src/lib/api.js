@@ -24,14 +24,24 @@ export async function apiRequest(url, options = {}) {
 		body: isFormData ? body : body !== undefined ? JSON.stringify(body) : undefined,
 	});
 
-	const contentType = response.headers.get("content-type") || "";
-	let data = null;
-	if (contentType.includes("application/json")) {
-		data = await response.json();
-	} else {
-		const text = await response.text();
-		data = text ? { message: text } : null;
+	if (response.status === 204) {
+		return null;
 	}
+
+	const contentType = response.headers.get("content-type") || "";
+	if (!contentType.includes("application/json")) {
+		const text = await response.text().catch(() => "");
+		if (!response.ok) {
+			const err = new Error(text || `Request failed (${response.status})`);
+			err.status = response.status;
+			throw err;
+		}
+		throw new Error(
+			"Unexpected non-JSON response from API. Ensure VITE_SERVER_URL points to your backend server."
+		);
+	}
+
+	const data = await response.json();
 
 	if (!response.ok) {
 		const err = new Error(data?.error || data?.message || `Request failed (${response.status})`);
